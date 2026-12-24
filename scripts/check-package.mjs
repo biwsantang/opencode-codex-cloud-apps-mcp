@@ -45,7 +45,7 @@ try {
   execFileSync("npm", ["install", "--prefix", pilot, "--ignore-scripts", tarball], {
     stdio: "inherit",
   });
-  const plugin = pathToFileURL(join(pilot, "node_modules/opencode-codex-cloud-mcp/dist/index.js"));
+  const plugin = pathToFileURL(join(pilot, "node_modules", manifest.name, "dist/index.js"));
   writeFileSync(
     join(wrapper, "package.json"),
     JSON.stringify({ name: "test-wrapper", type: "module", exports: "./index.mjs" }),

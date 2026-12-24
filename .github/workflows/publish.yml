@@ -58,7 +58,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   stage:
-    if: inputs.mode == 'stage' && github.repository == 'biwsantang/opencode-codex-cloud-mcp'
+    if: inputs.mode == 'stage' && github.repository == 'biwsantang/opencode-codex-cloud-apps-mcp'
     needs: validate
     runs-on: ubuntu-latest
     environment: npm-publish

@@ -1,6 +1,6 @@
-# OpenCode Codex Cloud MCP
+# OpenCode Codex Cloud Apps MCP
 
-Use connected Codex cloud apps as separate read-only MCP servers in OpenCode. The plugin discovers cloud apps automatically and lists them in `/mcps`; you do not have to configure an MCP server for each app.
+Use connected Codex cloud apps as separate MCP servers in OpenCode. The plugin discovers cloud apps automatically and lists them in `/mcps`; you do not have to configure an MCP server for each app.
 
 ## Requirements
 
@@ -10,10 +10,10 @@ Use connected Codex cloud apps as separate read-only MCP servers in OpenCode. Th
 
 ## Install
 
-Install with the OpenCode CLI (global):
+Once `0.3.0` is published to npm, install with the OpenCode CLI (global):
 
 ```sh
-opencode plugin add opencode-codex-cloud-mcp@0.2.0
+opencode plugin add opencode-codex-cloud-apps-mcp@0.3.0
 ```
 
 To install only for one workspace, add the versioned package to its `opencode.json`:
@@ -21,9 +21,11 @@ To install only for one workspace, add the versioned package to its `opencode.js
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": ["opencode-codex-cloud-mcp@0.2.0"]
+  "plugins": ["opencode-codex-cloud-apps-mcp@0.3.0"]
 }
 ```
+
+Before the npm release, run `npm ci` and `npm run build` in a checkout, then use its absolute path in the workspace's `plugins` array.
 
 Open `/mcps` and connect the app you want, for example `codex-teams` or `codex-sharepoint`. App entries start disabled. After a full reload, reconnect the apps you want. Ask the agent to use an enabled connector directly; standard MCP discovery supplies the tool schemas. Existing locally configured MCP servers keep their own settings.
 
@@ -31,7 +33,7 @@ Open `/mcps` and connect the app you want, for example `codex-teams` or `codex-s
 
 OpenCode owns the stored credential and refreshes it through its integration API. The plugin passes only the access token and account/workspace identifier to an isolated Codex App Server over stdio using the documented experimental external-token login. Codex runs an ephemeral connector thread, without a model turn. The local worker receives tool schemas and results, never OAuth tokens. In a normal session, the connector output can enter OpenCode history and go to the model provider selected for that session.
 
-Tools must be marked read-only and not marked destructive to be exposed. The plugin checks connector ownership and input schema again at invocation. Read-only annotations are provided upstream; they do not independently establish that a tool is safe or that its result is public.
+The plugin exposes the tools Codex makes available for each callable app, including tools that write or delete data. It preserves upstream MCP annotations when supplied and checks connector ownership and the input schema at invocation. OpenCode permissions and the connected app’s permissions still apply. The App Server’s read-only filesystem sandbox does not make remote connector actions read-only.
 
 If nothing appears, check that `node` and `codex` are on the OpenCode host's `PATH`, that the correct legacy OAuth method is active, and that the app is callable in Codex. Sign in with ChatGPT token sharing and legacy device-code auth are not supported by this release. If authentication was rejected or the OpenCode account changed, reconnect OpenAI if needed, reload OpenCode, and reconnect the desired server. To remove the plugin, remove its entry and reload.
 
@@ -47,7 +49,7 @@ npm run test:package
 
 The last command requires Python 3 on `PATH` and uses the locked OpenCode CLI dev dependency. It installs the packed package into an isolated workspace and exercises native MCP controls and Code Mode with a synthetic OAuth account, Codex RPC fixture and local model. It does not use live credentials.
 
-Use `publish.yml` in validation mode before release. For automated staging, configure npm Trusted Publishing for `biwsantang/opencode-codex-cloud-mcp`, `publish.yml` and the `npm-publish` environment with stage-only permission. A new package may require a maintainer to stage the first publish interactively before the workflow can be bound. Use the `validate` mode first. Record a live OAuth renewal result before setting the repository variable `LIVE_OAUTH_VERIFIED_TAG` to the approved `vX.Y.Z` tag on `main`. Then stage that tag, review the archive in npm and approve with 2FA. Use a new version or adjust dist-tags to recover from a bad release. Automatic npm provenance requires a public repository and public package.
+Use `publish.yml` in validation mode before release. For automated staging, configure npm Trusted Publishing for `biwsantang/opencode-codex-cloud-apps-mcp`, `publish.yml` and the `npm-publish` environment with stage-only permission. A new package may require a maintainer to stage the first publish interactively before the workflow can be bound. Use the `validate` mode first. Record a live OAuth renewal result before setting the repository variable `LIVE_OAUTH_VERIFIED_TAG` to the approved `vX.Y.Z` tag on `main`. Then stage that tag, review the archive in npm and approve with 2FA. Use a new version or adjust dist-tags to recover from a bad release. Automatic npm provenance requires a public repository and public package.
 
 ## License
 

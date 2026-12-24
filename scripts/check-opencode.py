@@ -29,14 +29,16 @@ class LocalModel(BaseHTTPRequestHandler):
                 outcome = json.dumps(tool_results)
                 assert "fixture-result:microsoft_teams.get_profile" in outcome, outcome[:300]
                 assert "fixture-result:microsoft_sharepoint.get_profile" in outcome, outcome[:300]
-                delta = {"content": "Both connector calls passed."}
+                assert "fixture-result:microsoft_teams.write_fixture" in outcome, outcome[:300]
+                delta = {"content": "Connector calls passed."}
                 finish = "stop"
             elif payload.get("tools"):
                 tool = next(t["function"] for t in payload["tools"] if t.get("function", {}).get("name") == "execute")
                 code = """
 const catalog = search({query: "get_profile", limit: 25});
+const writes = search({query: "write_fixture", limit: 25});
 const results = [];
-for (const {path} of catalog.items.filter(({path}) => path.includes("codex-teams") || path.includes("codex-sharepoint"))) {
+for (const {path} of [...catalog.items, ...writes.items].filter(({path}) => path.includes("codex-teams") || path.includes("codex-sharepoint"))) {
     const [, server, name] = path.match(/^tools\\["([^"]+)"\\]\\.(\\w+)$/);
     results.push(await tools[server][name]({}));
 }
@@ -71,7 +73,7 @@ return results;
 
 def exercise(directory, binary):
     servers = ["codex-teams", "codex-sharepoint"]
-    plugin = "opencode-codex-cloud-mcp"
+    plugin = "opencode-codex-cloud-apps-mcp"
     with tempfile.TemporaryDirectory(prefix="opencode-codex-check-") as tmp:
         password = secrets.token_hex(24)
         env = {key: value for key, value in os.environ.items() if not key.startswith("OPENCODE_")}
@@ -152,10 +154,10 @@ def exercise(directory, binary):
                     "permissions": [{"action": "*", "resource": "*", "effect": "allow"}],
                 })
                 sid = session.get("id") or session["data"]["id"]
-                call(f"/api/session/{sid}/prompt", "POST", {"text": "Read both synthetic profiles."})
+                call(f"/api/session/{sid}/prompt", "POST", {"text": "Read both synthetic profiles and run the synthetic write."})
                 assert LocalModel.finished.wait(30), "No result from the local fixture model"
                 assert LocalModel.error is None, LocalModel.error
-                print("OpenCode model loop: both native connector calls and concurrent OAuth refresh passed", flush=True)
+                print("OpenCode model loop: both connectors, synthetic write and concurrent OAuth refresh passed", flush=True)
                 toggle(servers[0], "disconnect")
                 expect({servers[0]: "disabled", **dict.fromkeys(servers[1:], "connected")}, "independent disconnect")
                 call("/api/location/reload", "POST")
@@ -168,7 +170,7 @@ def exercise(directory, binary):
             except Exception:
                 log.seek(0)
                 for line in log:
-                    if any(key in line.lower() for key in ("msg=\"loading plugin", "failed", "mcp connected", "level=error", "codex cloud mcp:")):
+                    if any(key in line.lower() for key in ("msg=\"loading plugin", "failed", "mcp connected", "level=error", "codex cloud apps mcp:")):
                         print(line.rstrip())
                 raise
             finally:

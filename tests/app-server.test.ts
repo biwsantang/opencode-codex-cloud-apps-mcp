@@ -31,7 +31,7 @@ test("drops an in-flight result when the active workspace changes", async () => 
       /Tool unavailable/,
     );
     await assert.rejects(
-      session.call("teams", "microsoft_teams.write_fixture", {}, signal),
+      session.call("sharepoint", "microsoft_teams.write_fixture", {}, signal),
       /Tool unavailable/,
     );
     await assert.rejects(

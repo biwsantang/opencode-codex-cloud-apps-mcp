@@ -19,7 +19,7 @@ tools = {
 }
 tools["microsoft_teams.write_fixture"] = {
     "name": "microsoft_teams.write_fixture", "_meta": {"connector_id": "teams"},
-    "inputSchema": {"type": "object"}, "annotations": {"readOnlyHint": False},
+    "inputSchema": {"type": "object"}, "annotations": {"readOnlyHint": False, "destructiveHint": True},
 }
 locked_account = None
 refreshed = False
@@ -49,7 +49,7 @@ for line in sys.stdin:
         params = request["params"]
         assert params["server"] == "codex_apps" and params["threadId"] == "fixture-thread"
         name = params["tool"]
-        assert name in ("microsoft_teams.get_profile", "microsoft_sharepoint.get_profile")
+        assert name in tools
         if not refreshed:
             for rpc_id in ("refresh-a", "refresh-b"):
                 print(json.dumps({"id": rpc_id, "method": "account/chatgptAuthTokens/refresh",
