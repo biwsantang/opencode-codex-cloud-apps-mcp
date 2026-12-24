@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+import json
+import os
+import sys
+
+apps = [
+    {"id": "teams", "runtimeName": "Microsoft Teams", "enabled": True, "callable": True},
+    {"id": "sharepoint", "runtimeName": "Microsoft SharePoint", "enabled": True, "callable": True},
+]
+tools = {
+    f"microsoft_{app['id']}.get_profile": {
+        "name": f"microsoft_{app['id']}.get_profile",
+        "description": "Read a synthetic profile",
+        "inputSchema": {"type": "object", "additionalProperties": False},
+        "_meta": {"connector_id": app["id"]},
+        "annotations": {"readOnlyHint": True},
+    }
+    for app in apps
+}
+tools["microsoft_teams.write_fixture"] = {
+    "name": "microsoft_teams.write_fixture", "_meta": {"connector_id": "teams"},
+    "inputSchema": {"type": "object"}, "annotations": {"readOnlyHint": False},
+}
+locked_account = None
+refreshed = False
+
+for line in sys.stdin:
+    request = json.loads(line)
+    if "id" not in request:
+        continue
+    method = request["method"]
+    if method == "account/login/start":
+        params = request["params"]
+        assert params == {
+            "type": "chatgptAuthTokens", "accessToken": "fixture-initial",
+            "chatgptAccountId": "fixture-workspace",
+        }
+        assert os.path.realpath(os.environ["CODEX_HOME"]) == os.path.realpath(os.getcwd())
+        locked_account = params["chatgptAccountId"]
+    results = {
+        "initialize": {},
+        "account/login/start": {"type": "chatgptAuthTokens"},
+        "thread/start": {"thread": {"id": "fixture-thread"}},
+        "app/installed": {"apps": apps},
+        "mcpServerStatus/list": {"data": [{"name": "codex_apps", "tools": tools}]},
+    }
+    if method == "mcpServer/tool/call":
+        assert locked_account
+        params = request["params"]
+        assert params["server"] == "codex_apps" and params["threadId"] == "fixture-thread"
+        name = params["tool"]
+        assert name in ("microsoft_teams.get_profile", "microsoft_sharepoint.get_profile")
+        if not refreshed:
+            for rpc_id in ("refresh-a", "refresh-b"):
+                print(json.dumps({"id": rpc_id, "method": "account/chatgptAuthTokens/refresh",
+                                  "params": {"previousAccountId": locked_account, "reason": "unauthorized"}}), flush=True)
+            replies = [json.loads(sys.stdin.readline()), json.loads(sys.stdin.readline())]
+            assert {reply["id"] for reply in replies} == {"refresh-a", "refresh-b"}
+            assert all(reply["result"]["accessToken"] == "fixture-renewed" and
+                       reply["result"]["chatgptAccountId"] == locked_account for reply in replies)
+            refreshed = True
+        results[method] = {"content": [{"type": "text", "text": f"fixture-result:{name}"}]}
+    print(json.dumps({"id": request["id"], "result": results[method]}), flush=True)

@@ -1,0 +1,83 @@
+name: npm release
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Validate only or stage for maintainer approval
+        type: choice
+        options: [validate, stage]
+        default: validate
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-release
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "26"
+          package-manager-cache: false
+      - name: Verify release tag and ancestry
+        if: inputs.mode == 'stage'
+        env:
+          LIVE_OAUTH_VERIFIED_TAG: ${{ vars.LIVE_OAUTH_VERIFIED_TAG }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          test "$GITHUB_REF" = "refs/tags/v$version"
+          test "$LIVE_OAUTH_VERIFIED_TAG" = "v$version"
+          git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main
+      - run: npm ci --ignore-scripts
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - name: Pack and validate the exact release archive
+        run: |
+          mkdir release
+          npm pack --pack-destination release
+          npm run test:package -- release/*.tgz
+          npm publish --dry-run release/*.tgz
+          (cd release && sha256sum ./*.tgz > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: npm-release
+          path: release/
+          if-no-files-found: error
+          retention-days: 14
+  stage:
+    if: inputs.mode == 'stage' && github.repository == 'biwsantang/opencode-codex-cloud-mcp'
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: npm-publish
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "26"
+          registry-url: "https://registry.npmjs.org"
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: npm-release
+          path: release
+      - name: Stage the validated archive
+        working-directory: release
+        run: |
+          sha256sum -c SHA256SUMS
+          npm stage publish ./*.tgz --access public
