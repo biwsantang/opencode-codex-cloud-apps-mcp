@@ -3,6 +3,7 @@ import Ajv from "ajv";
 import Ajv2019 from "ajv/dist/2019.js";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
+import { ToolAnnotationsSchema } from "@modelcontextprotocol/sdk/types.js";
 
 export const appsSchema = z.object({
   apps: z.array(
@@ -20,7 +21,7 @@ const toolSchema = z.object({
   name: z.string().min(1).max(256),
   description: z.string().optional(),
   inputSchema,
-  annotations: z.object({ readOnlyHint: z.literal(true), destructiveHint: z.boolean().optional() }),
+  annotations: ToolAnnotationsSchema.optional(),
   _meta: z.object({ connector_id: z.string().min(1) }),
 });
 
@@ -41,7 +42,7 @@ export function readCatalog(apps: App[], rawTools: unknown[]) {
     const result = toolSchema.safeParse(raw);
     if (!result.success) return [];
     const { _meta, ...definition } = result.data;
-    if (!enabled.has(_meta.connector_id) || definition.annotations.destructiveHint) return [];
+    if (!enabled.has(_meta.connector_id)) return [];
     if (names.has(definition.name)) duplicates.add(definition.name);
     names.add(definition.name);
     const dialect = definition.inputSchema.$schema ?? "";

@@ -8,7 +8,7 @@ import { openSocket } from "./mcp/ipc.ts";
 const worker = fileURLToPath(new URL("./mcp/worker.js", import.meta.url));
 
 export default Plugin.define({
-  id: "opencode-codex-cloud-mcp",
+  id: "opencode-codex-cloud-apps-mcp",
   async setup(ctx) {
     const lifetime = new AbortController();
     let session: Awaited<ReturnType<typeof openAppServer>> | undefined;
@@ -68,8 +68,8 @@ export default Plugin.define({
       const hint =
         error instanceof Error && error.message.startsWith("Connect OpenAI with")
           ? error.message
-          : "Could not start Codex cloud MCP. Check Codex CLI and the OpenCode OpenAI connection, then reload.";
-      console.warn(`Codex cloud MCP: ${hint}`);
+          : "Could not start Codex Cloud Apps MCP. Check Codex CLI and the OpenCode OpenAI connection, then reload.";
+      console.warn(`Codex Cloud Apps MCP: ${hint}`);
     }
   },
 });

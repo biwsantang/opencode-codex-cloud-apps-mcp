@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readCatalog } from "../src/mcp/catalog.ts";
 
-test("catalog only offers valid, unique read tools from callable cloud apps", () => {
+test("catalog offers valid, unique tools from callable cloud apps regardless of read-only hints", () => {
   const apps = [
     { id: "teams", enabled: true, callable: true },
     { id: "sharepoint", enabled: true, callable: true },
@@ -25,12 +25,20 @@ test("catalog only offers valid, unique read tools from callable cloud apps", ()
     tool("sharepoint.read", "sharepoint"),
     tool("duplicate", "teams"),
     tool("duplicate", "sharepoint"),
-    tool("teams.write", "teams", { readOnlyHint: true, destructiveHint: true }),
+    tool("teams.write", "teams", { readOnlyHint: false, destructiveHint: true }),
+    { ...tool("teams.unannotated", "teams"), annotations: undefined },
     tool("other.read", "other"),
     tool("missing"),
     null,
   ]);
-  assert.deepEqual([...catalog.get("teams")!.tools.keys()], ["teams.read"]);
+  assert.deepEqual(
+    [...catalog.get("teams")!.tools.keys()],
+    ["teams.read", "teams.write", "teams.unannotated"],
+  );
+  assert.deepEqual(catalog.get("teams")!.tools.get("teams.write")!.definition.annotations, {
+    readOnlyHint: false,
+    destructiveHint: true,
+  });
   assert.deepEqual([...catalog.get("sharepoint")!.tools.keys()], ["sharepoint.read"]);
   assert.equal(catalog.get("teams")!.tools.get("teams.read")!.validate({ arbitrary: true }), false);
 });
