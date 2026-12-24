@@ -156,7 +156,7 @@ export async function openAppServer(oauth: OAuth, lifetime: AbortSignal) {
     await request(
       "initialize",
       {
-        clientInfo: { name: "opencode_codex_cloud_apps_mcp", version: "0.3.0" },
+        clientInfo: { name: "opencode_codex_cloud_apps_mcp", version: "0.3.1" },
         capabilities: { experimentalApi: true },
       },
       startup,

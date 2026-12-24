@@ -60,4 +60,6 @@ for line in sys.stdin:
                        reply["result"]["chatgptAccountId"] == locked_account for reply in replies)
             refreshed = True
         results[method] = {"content": [{"type": "text", "text": f"fixture-result:{name}"}]}
+        if name == "microsoft_teams.write_fixture":
+            results[method].update(structuredContent=None, isError=False)
     print(json.dumps({"id": request["id"], "result": results[method]}), flush=True)

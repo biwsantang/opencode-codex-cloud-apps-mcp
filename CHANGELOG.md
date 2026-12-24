@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.3.0 — Unreleased
+## 0.3.1
+
+- Accept successful Codex tool responses with `structuredContent: null`, preserving text and resource links from Writing Style and Sound.
+
+## 0.3.0 — 2026-12-24
 
 - Rename the package to `opencode-codex-cloud-apps-mcp`.
 - Expose available cloud app tools regardless of read-only annotations, including tools that change remote data.
