@@ -3,6 +3,7 @@
   "version": "0.2.0",
   "private": false,
   "description": "Use connected Codex cloud apps as native OpenCode MCP servers",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/biwsantang/opencode-codex-cloud-mcp.git"

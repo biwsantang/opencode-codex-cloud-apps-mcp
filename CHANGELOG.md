@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 — unreleased
+## 0.2.0 — 2026-12-24
 
 - Use OpenCode's legacy Codex browser OAuth via an isolated Codex App Server.
 - Discover separate native MCP entries and expose only read tools.

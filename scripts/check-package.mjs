@@ -24,6 +24,7 @@ try {
   const names = manifest.files.map(({ path }) => path).sort();
   assert.deepEqual(names, [
     "CHANGELOG.md",
+    "LICENSE",
     "README.md",
     "SECURITY.md",
     "dist/app-server.js",
