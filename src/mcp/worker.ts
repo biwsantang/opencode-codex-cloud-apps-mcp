@@ -12,7 +12,7 @@ import { rpc } from "./ipc.ts";
 const [, , path, connector] = process.argv;
 if (!path || !connector) throw new Error("Open the connector from OpenCode /mcps.");
 const server = new Server(
-  { name: "opencode-codex-cloud-apps-mcp", version: "0.3.0" },
+  { name: "opencode-codex-cloud-apps-mcp", version: "0.3.1" },
   { capabilities: { tools: {} } },
 );
 const lifetime = new AbortController();
@@ -29,18 +29,26 @@ server.setRequestHandler(ListToolsRequestSchema, async (_, { signal }) => ({
 }));
 server.setRequestHandler(CallToolRequestSchema, async ({ params }, { signal }) => {
   try {
-    return CallToolResultSchema.parse(
-      await rpc(
-        path,
-        {
-          operation: "call",
-          connector,
-          name: params.name,
-          args: params.arguments ?? {},
-        },
-        AbortSignal.any([signal, lifetime.signal, AbortSignal.timeout(65_000)]),
-      ),
+    const result = await rpc(
+      path,
+      {
+        operation: "call",
+        connector,
+        name: params.name,
+        args: params.arguments ?? {},
+      },
+      AbortSignal.any([signal, lifetime.signal, AbortSignal.timeout(65_000)]),
     );
+    // Codex uses null for absent structured output; MCP expects the field to be omitted.
+    if (
+      typeof result === "object" &&
+      result !== null &&
+      "structuredContent" in result &&
+      result.structuredContent === null
+    ) {
+      return CallToolResultSchema.parse({ ...result, structuredContent: undefined });
+    }
+    return CallToolResultSchema.parse(result);
   } catch (error) {
     const text =
       error instanceof Error && !(error instanceof z.ZodError)

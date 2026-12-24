@@ -10,10 +10,10 @@ Use connected Codex cloud apps as separate MCP servers in OpenCode. The plugin d
 
 ## Install
 
-Once `0.3.0` is published to npm, install with the OpenCode CLI (global):
+Install with the OpenCode CLI (global):
 
 ```sh
-opencode plugin add opencode-codex-cloud-apps-mcp@0.3.0
+opencode plugin add opencode-codex-cloud-apps-mcp
 ```
 
 To install only for one workspace, add the versioned package to its `opencode.json`:
@@ -21,11 +21,11 @@ To install only for one workspace, add the versioned package to its `opencode.js
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": ["opencode-codex-cloud-apps-mcp@0.3.0"]
+  "plugins": ["opencode-codex-cloud-apps-mcp"]
 }
 ```
 
-Before the npm release, run `npm ci` and `npm run build` in a checkout, then use its absolute path in the workspace's `plugins` array.
+To try a checkout, run `npm ci` and `npm run build`, then use its absolute path in the workspace's `plugins` array.
 
 Open `/mcps` and connect the app you want, for example `codex-teams` or `codex-sharepoint`. App entries start disabled. After a full reload, reconnect the apps you want. Ask the agent to use an enabled connector directly; standard MCP discovery supplies the tool schemas. Existing locally configured MCP servers keep their own settings.
 
