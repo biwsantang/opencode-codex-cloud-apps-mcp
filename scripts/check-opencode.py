@@ -162,11 +162,34 @@ def exercise(directory, binary):
                 expect({servers[0]: "disabled", **dict.fromkeys(servers[1:], "connected")}, "independent disconnect")
                 call("/api/location/reload", "POST")
                 expect(dict.fromkeys(servers, "disabled"), "reload requires opt-in again")
+
                 settings = json.loads(config.read_text())
+                local = settings["mcp"]["servers"]
+                local["codex-local-fixture"] = {**local["local-fixture"], "disabled": True}
+                settings["plugins"] = [{
+                    "package": "./wrapper",
+                    "options": {"connectOnStartup": [servers[0], "codex-missing", "codex-local-fixture"]},
+                }]
+                config.write_text(json.dumps(settings))
+                call("/api/location/reload", "POST")
+                startup = {servers[0]: "connected", servers[1]: "disabled",
+                           "codex-missing": None, "codex-local-fixture": "disabled"}
+                expect(startup, "only selected discovered apps connect on reload")
+                toggle(servers[0], "disconnect")
+                expect({**startup, servers[0]: "disabled"}, "startup app can still disconnect")
+                call("/api/location/reload", "POST")
+                expect(startup, "reload restores startup defaults")
+
+                settings["plugins"][0]["options"]["connectOnStartup"] = []
+                config.write_text(json.dumps(settings))
+                call("/api/location/reload", "POST")
+                expect(dict.fromkeys(servers, "disabled"), "clearing startup defaults keeps apps disabled")
+
                 assert len(settings.pop("plugins")) == 1
                 config.write_text(json.dumps(settings))
                 call("/api/location/reload", "POST")
-                expect({**dict.fromkeys(servers), "local-fixture": "connected"}, "uninstall")
+                expect({**dict.fromkeys(servers), "local-fixture": "connected",
+                        "codex-local-fixture": "disabled"}, "uninstall")
             except Exception:
                 log.seek(0)
                 for line in log:

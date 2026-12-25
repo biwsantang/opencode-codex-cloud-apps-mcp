@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+- Add `connectOnStartup` to connect selected cloud apps after startup or reload. `/mcps` still controls the current connection.
+
 ## 0.3.1
 
 - Accept successful Codex tool responses with `structuredContent: null`, preserving text and resource links from Writing Style and Sound.

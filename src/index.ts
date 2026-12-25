@@ -10,6 +10,8 @@ const worker = fileURLToPath(new URL("./mcp/worker.js", import.meta.url));
 export default Plugin.define({
   id: "opencode-codex-cloud-apps-mcp",
   async setup(ctx) {
+    const { connectOnStartup } = ctx.options;
+    const startupApps = Array.isArray(connectOnStartup) ? connectOnStartup : [];
     const lifetime = new AbortController();
     let session: Awaited<ReturnType<typeof openAppServer>> | undefined;
     let socket: Awaited<ReturnType<typeof openSocket>> | undefined;
@@ -57,7 +59,7 @@ export default Plugin.define({
             type: "local",
             command: ["node", worker, path, id],
             protocol: "legacy",
-            disabled: true,
+            disabled: !startupApps.includes(name),
             timeout: { startup: 25_000, catalog: 25_000, execution: 70_000 },
           });
         }

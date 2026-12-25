@@ -12,7 +12,7 @@ import { rpc } from "./ipc.ts";
 const [, , path, connector] = process.argv;
 if (!path || !connector) throw new Error("Open the connector from OpenCode /mcps.");
 const server = new Server(
-  { name: "opencode-codex-cloud-apps-mcp", version: "0.3.1" },
+  { name: "opencode-codex-cloud-apps-mcp", version: "0.4.0" },
   { capabilities: { tools: {} } },
 );
 const lifetime = new AbortController();
