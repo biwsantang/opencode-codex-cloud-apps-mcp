@@ -16,7 +16,7 @@ Install with the OpenCode CLI (global):
 opencode plugin add opencode-codex-cloud-apps-mcp
 ```
 
-To install only for one workspace, add the versioned package to its `opencode.json`:
+To install only for one workspace, add the package to its `opencode.json`:
 
 ```json
 {
@@ -27,7 +27,28 @@ To install only for one workspace, add the versioned package to its `opencode.js
 
 To try a checkout, run `npm ci` and `npm run build`, then use its absolute path in the workspace's `plugins` array.
 
-Open `/mcps` and connect the app you want, for example `codex-teams` or `codex-sharepoint`. App entries start disabled. After a full reload, reconnect the apps you want. Ask the agent to use an enabled connector directly; standard MCP discovery supplies the tool schemas. Existing locally configured MCP servers keep their own settings.
+## Connect and disconnect apps
+
+Open `/mcps` and connect the app you want, for example `codex-teams` or `codex-sharepoint`. These changes apply to the current OpenCode location until the next full reload. They do not change which apps connect on startup.
+
+To connect selected apps automatically, replace the plugin's string entry with an object in your global or project `opencode.json`:
+
+```json
+{
+  "plugins": [
+    {
+      "package": "opencode-codex-cloud-apps-mcp",
+      "options": {
+        "connectOnStartup": ["codex-teams", "codex-writing-style"]
+      }
+    }
+  ]
+}
+```
+
+Use the exact names shown in `/mcps`. Only listed apps available in the current Codex account and workspace connect on startup. Unlisted apps start disabled, and names that do not match a discovered app are ignored. Existing locally configured MCP servers keep their own settings.
+
+To stop an app from connecting on startup, remove its name from the list and reload OpenCode. Disconnecting it from `/mcps` stops the current connection; it will reconnect after a full reload if it is still listed.
 
 ## OAuth and data flow
 
@@ -35,7 +56,7 @@ OpenCode owns the stored credential and refreshes it through its integration API
 
 The plugin exposes the tools Codex makes available for each callable app, including tools that write or delete data. It preserves upstream MCP annotations when supplied and checks connector ownership and the input schema at invocation. OpenCode permissions and the connected app’s permissions still apply. The App Server’s read-only filesystem sandbox does not make remote connector actions read-only.
 
-If nothing appears, check that `node` and `codex` are on the OpenCode host's `PATH`, that the correct legacy OAuth method is active, and that the app is callable in Codex. Sign in with ChatGPT token sharing and legacy device-code auth are not supported by this release. If authentication was rejected or the OpenCode account changed, reconnect OpenAI if needed, reload OpenCode, and reconnect the desired server. To remove the plugin, remove its entry and reload.
+If nothing appears, check that `node` and `codex` are on the OpenCode host's `PATH`, that the correct legacy OAuth method is active, and that the app is callable in Codex. Sign in with ChatGPT token sharing and legacy device-code auth are not supported by this release. If authentication was rejected or the OpenCode account changed, reconnect OpenAI if needed and reload OpenCode. To remove the plugin, remove its entry and reload.
 
 ## Development and release
 

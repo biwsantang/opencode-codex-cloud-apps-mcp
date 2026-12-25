@@ -1,6 +1,6 @@
 {
   "name": "opencode-codex-cloud-apps-mcp",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "private": false,
   "description": "Use connected Codex cloud apps as native OpenCode MCP servers",
   "license": "MIT",
